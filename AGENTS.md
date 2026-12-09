@@ -24,3 +24,7 @@ CareerBoost is a modular monolith: Next.js in `frontend/`, FastAPI in `backend/`
 - Write tests for critical business logic. Run backend lint, formatting, tests, migrations, frontend lint, type checking, and build before claiming completion.
 - Keep `docs/ROADMAP.md` and `docs/DEVELOPMENT_LOG.md` current with each phase.
 - Do not push without explicit user approval. Do not add remotes, rewrite history, or modify global Git identity.
+
+## Existing root Next.js starter
+
+The remote repository's initial commit contains a Next.js starter at the repository root. It remains in place to preserve existing files; the CareerBoost MVP runs from `frontend/`. Before changing that starter, consult its installed Next.js documentation for version-specific APIs and heed upgrade notices.

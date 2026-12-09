@@ -8,6 +8,8 @@ CareerBoost is a working career intelligence MVP. Candidates can upload a PDF or
 
 Requirements: Node.js 22+, npm, Python 3.12, and [uv](https://docs.astral.sh/uv/). PostgreSQL and Docker are **not required** for the MVP.
 
+The remote's original Next.js starter remains at the repository root. Run the CareerBoost MVP from `frontend/`.
+
 ```sh
 cd backend
 uv sync --locked --extra dev --python 3.12
