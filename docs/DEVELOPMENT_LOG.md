@@ -23,3 +23,10 @@ Update this log and the roadmap during each subsequent phase.
 - Verified the supplied key can list Flash models and selected `gemini-2.5-flash`. Live Gemini calls and a browser end-to-end run exercised all four AI outputs; local fallback remains labelled.
 - Added ARM64-compatible frontend and backend Docker images, optional runtime Gemini env file, and Compose networking. Verified `docker compose up --build -d`, container health, public endpoints, and browser flow.
 - No commit or push was made during this validation task.
+
+## 2026-12-09 — Vercel demo deployment
+
+- Pushed the validated Gemini and Docker integration as `7686aad` after explicit approval.
+- Deployed separate FastAPI and Next.js Vercel projects, connected them to the repository, configured per-project root directories, and stored the Gemini key as a server-side secret.
+- Verified public frontend and API health responses, explicit CORS, and live Gemini browser flows for both text and PDF resumes through interview feedback and data clearing.
+- Readiness reports unavailable because no hosted database is configured. In-memory interview sessions are not durable across serverless instances; deployment remains a demo.

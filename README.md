@@ -83,6 +83,15 @@ npm run smoke
 
 `npm run smoke` uses local Google Chrome and expects both servers to be running. Set `CAREERBOOST_TEST_PDF=/path/to/test.pdf` to include browser PDF upload.
 
+## Vercel demo
+
+- Frontend: https://frontend-tau-sage-20.vercel.app
+- API: https://backend-gamma-nine-62.vercel.app/api/v1/health
+
+The repository is connected to two Vercel projects, with `frontend/` and `backend/` as their respective root directories. The API project has `GEMINI_API_KEY` stored as a server-side secret, `GEMINI_MODEL=gemini-2.5-flash`, and explicit `CAREERBOOST_CORS_ORIGINS` for the frontend. The frontend production build uses `NEXT_PUBLIC_API_BASE_URL` set to the public API URL. These values must be updated together if a custom domain is added.
+
+The public browser smoke test can be run with `SMOKE_BASE_URL=https://frontend-tau-sage-20.vercel.app SMOKE_REQUIRE_GEMINI=1 npm run smoke` from `frontend/`. Vercel Functions do not provide durable process memory, so interview sessions may disappear between requests or on scale out. The deployed demo has no database; `/api/v1/ready` therefore returns 503 while `/api/v1/health` returns 200. Do not use it for real candidate records until durable storage, authorization, and rate limits are added.
+
 ## How the MVP works
 
 - A 5 MB, 20 page PDF limit and signature check guard parsing. Manual text is limited to 50,000 characters.

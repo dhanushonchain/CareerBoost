@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage();
-  await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+  await page.goto(process.env.SMOKE_BASE_URL ?? "http://localhost:3000", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Use a sample resume" }).click();
   await page.getByRole("button", { name: "Analyze resume" }).click();
   await page.getByRole("heading", { name: "A profile built from evidence" }).waitFor();
