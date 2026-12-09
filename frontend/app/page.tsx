@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { ArrowRight, FileText, Sparkles, UploadCloud } from "lucide-react";
 import { HealthStatus } from "@/components/health-status";
 import { SkillGraph } from "@/components/skill-graph";
@@ -112,16 +111,16 @@ export default function Home() {
   return (
     <main className="app-shell">
       <header className="site-header">
-        <Link href="/" className="brand"><span className="brand-mark">C↗</span> CareerBoost</Link>
+        <a href="#top" className="brand" aria-label="CareerBoost home"><img src="/brand/careerboost-mark-green.svg" alt="" /><span>CareerBoost</span></a>
         <HealthStatus />
       </header>
-      <section className="hero">
+      <section className="hero" id="top">
         <div>
-          <p className="eyebrow">SkillGraph career intelligence</p>
-          <h1>See the skills behind your next move.</h1>
+          <p className="eyebrow">CAREER INTELLIGENCE · SKILLGRAPH</p>
+          <h1>Discover what you&apos;re capable of.</h1>
           <p className="hero-copy">Upload a resume or paste its text. Explore supported capabilities, compare eight career paths, and practice the skills that matter next.</p>
         </div>
-        <div className="hero-line"><span>Evidence</span><ArrowRight size={18} /><span>Capability</span><ArrowRight size={18} /><span>Opportunity</span></div>
+        <div className="hero-line"><span>01 · Resume</span><ArrowRight size={18} /><span>02 · Capability</span><ArrowRight size={18} /><span>03 · Career</span></div>
       </section>
 
       <section className="input-panel" aria-labelledby="input-title">
@@ -146,25 +145,26 @@ export default function Home() {
 
       {error && <div className="error" role="alert">{error}</div>}
       {analysis && <>
-        <section className="results-intro"><div><p className="step">Your results</p><h2>A profile built from evidence</h2></div><div className="results-actions"><span className="mode">{sourceLabel(analysis.profile.extraction_mode, "extraction")}</span><button className="text-button" onClick={clearSession}>Clear my data</button></div></section>
+        <nav className="workspace-nav" aria-label="Analysis sections"><a href="#overview">Overview</a><a href="#matches">Career matches</a><a href="#skillgraph">SkillGraph</a><a href="#interview">Mock interview</a><a href="#roadmap">Learning roadmap</a></nav>
+        <section className="results-intro" id="overview"><div><p className="step">YOUR CAREER PROFILE</p><h2>A profile built from evidence</h2></div><div className="results-actions"><span className="mode">{sourceLabel(analysis.profile.extraction_mode, "extraction")}</span><button className="text-button" onClick={clearSession}>Clear my data</button></div></section>
         <div className="results-grid">
           <section className="panel"><h2>Resume profile</h2><SectionList title="Education" items={analysis.profile.education} /><SectionList title="Projects" items={analysis.profile.projects} /><SectionList title="Experience" items={analysis.profile.experience} /><SectionList title="Certifications" items={analysis.profile.certifications} /></section>
-          <section className="panel"><h2>Capability graph</h2><p className="muted">Select a skill to inspect its supporting evidence. Dashed links indicate inferred capabilities.</p><SkillGraph capabilities={analysis.profile.capabilities} /></section>
+          <section className="panel" id="skillgraph"><h2>SkillGraph</h2><p className="muted">Select a skill to inspect its supporting evidence. Dashed links indicate inferred capabilities.</p><SkillGraph capabilities={analysis.profile.capabilities} /></section>
         </div>
 
-        <section className="role-section"><div className="section-head"><div><p className="step">Role recommendations</p><h2>Where your evidence aligns</h2></div><Sparkles size={25} /></div><p className="muted disclaimer">{analysis.notice}</p>
+        <section className="role-section" id="matches"><div className="section-head"><div><p className="step">CAREER MATCHES</p><h2>Where your evidence aligns</h2></div><Sparkles size={25} /></div><p className="muted disclaimer">{analysis.notice}</p>
           <div className="role-grid">{analysis.roles.map((role) => <button className={`role-card ${selectedRole?.id === role.id ? "selected" : ""}`} type="button" key={role.id} onClick={() => { setRoleId(role.id); setInterview(null); setFeedback(null); }}><span>{role.name}</span><strong>{role.score}%</strong><small>{role.matched.length} supported · {role.unknown.length} need evidence</small></button>)}</div>
           {selectedRole && <div className="role-detail panel"><div className="role-detail-top"><div><p className="step">Selected path</p><h3>{selectedRole.name}</h3><p>{selectedRole.explanation}</p></div><strong className="big-score">{selectedRole.score}%</strong></div>
-            <div className="gap-grid"><div><h4>Matched skills</h4><div className="chips">{selectedRole.matched.length ? selectedRole.matched.map((skill) => <span className="chip matched" key={skill}>{skill}</span>) : <span className="muted">No direct evidence yet</span>}</div></div><div><h4>Inferred or partial</h4><div className="chips">{selectedRole.inferred.length ? selectedRole.inferred.map((skill) => <span className="chip inferred" key={skill}>{skill}</span>) : <span className="muted">None identified</span>}</div></div><div><h4>Unknown or missing evidence</h4><div className="chips">{selectedRole.unknown.map((skill) => <span className={`chip ${selectedRole.critical_gaps.includes(skill) ? "critical" : "unknown"}`} key={skill}>{skill}</span>)}</div></div></div>
+            <div className="gap-grid"><div><h4>Matched skills</h4><div className="chips">{selectedRole.matched.length ? selectedRole.matched.map((skill) => <span className="chip matched" key={skill}>{skill}</span>) : <span className="muted">No direct evidence yet</span>}</div></div><div><h4>Inferred or partial</h4><div className="chips">{selectedRole.inferred.length ? selectedRole.inferred.map((skill) => <span className="chip inferred" key={skill}>{skill}</span>) : <span className="muted">None identified</span>}</div></div><div><h4>Skills to verify ⓘ</h4><div className="chips">{selectedRole.unknown.length ? selectedRole.unknown.map((skill) => <span className={`chip ${selectedRole.critical_gaps.includes(skill) ? "critical" : "unknown"}`} key={skill}>{skill}</span>) : <span className="muted">All required skills identified.</span>}</div></div></div>
             <div className="score-breakdown">{Object.entries(selectedRole.breakdown).map(([name, value]) => <div key={name}><span>{name} · {Math.round(value.weight * 100)}%</span><strong>{value.score === null ? "Unavailable" : `${value.score}%`}</strong></div>)}</div>
             {!!selectedRole.evidence.length && <div className="match-evidence"><h4>Evidence behind this match</h4><ul>{selectedRole.evidence.map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
             <button className="primary-button" onClick={handleInterview} disabled={busy}>Practice for this role <ArrowRight size={17} /></button>
           </div>}
         </section>
 
-        {interview && <section className="panel interview"><p className="step">InterviewIQ · {selectedRole?.name} · {sourceLabel(interview.generation_mode, "questions")}</p><h2>Question {Math.min(questionIndex + 1, 5)} of 5</h2>{question ? <><div className="question"><span className="chip inferred">{question.skill}</span><span className="muted">{question.difficulty}</span><h3>{question.question}</h3></div>{!feedback ? <form onSubmit={handleAnswer}><label htmlFor="answer">Your answer</label><textarea id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} minLength={3} required placeholder="Explain your reasoning and give a concrete example…" /><button className="primary-button" disabled={busy || answer.trim().length < 3}>{busy ? "Evaluating…" : "Submit answer"} <ArrowRight size={17} /></button></form> : <div className="feedback"><p className="step">SkillAssess feedback · {sourceLabel(feedback.evaluation_mode, "evaluation")}</p><div className="feedback-scores"><strong>{feedback.score}% assessment</strong><span>Technical {feedback.technical_correctness}%</span><span>Conceptual {feedback.conceptual_understanding}%</span></div><p>{feedback.feedback}</p><ul>{feedback.improvements.map((item, i) => <li key={i}>{item}</li>)}</ul><p className="muted">Capability evidence and role scores have been updated. One answer cannot verify practical competence.</p>{questionIndex < 4 && <button className="primary-button" onClick={nextQuestion}>Next question <ArrowRight size={17} /></button>}</div>}</> : <p>Interview complete. Review your updated role scores and roadmap below.</p>}</section>}
+        {interview && <section className="panel interview" id="interview"><p className="step">InterviewIQ · {selectedRole?.name} · {sourceLabel(interview.generation_mode, "questions")}</p><h2>Question {Math.min(questionIndex + 1, 5)} of 5</h2>{question ? <><div className="question"><span className="chip inferred">{question.skill}</span><span className="muted">{question.difficulty}</span><h3>{question.question}</h3></div>{!feedback ? <form onSubmit={handleAnswer}><label htmlFor="answer">Your answer</label><textarea id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} minLength={3} required placeholder="Explain your reasoning and give a concrete example…" /><button className="primary-button" disabled={busy || answer.trim().length < 3}>{busy ? "Evaluating…" : "Submit answer"} <ArrowRight size={17} /></button></form> : <div className="feedback"><p className="step">SkillAssess feedback · {sourceLabel(feedback.evaluation_mode, "evaluation")}</p><div className="feedback-scores"><strong>{feedback.score}% assessment</strong><span>Technical {feedback.technical_correctness}%</span><span>Conceptual {feedback.conceptual_understanding}%</span></div><p>{feedback.feedback}</p><ul>{feedback.improvements.map((item, i) => <li key={i}>{item}</li>)}</ul><p className="muted">Capability evidence and role scores have been updated. One answer cannot verify practical competence.</p>{questionIndex < 4 && <button className="primary-button" onClick={nextQuestion}>Next question <ArrowRight size={17} /></button>}</div>}</> : <p>Interview complete. Review your updated role scores and roadmap below.</p>}</section>}
 
-        <section className="panel roadmap"><p className="step">CareerPath · {selectedRole?.name}</p><div className="roadmap-heading"><h2>What to learn next</h2><span className="mode">{sourceLabel(selectedRole ? analysis.roadmap_modes[selectedRole.id] : "local", "roadmap")}</span></div><div className="roadmap-grid">{(selectedRole ? analysis.roadmaps[selectedRole.id] : analysis.roadmap).map((item) => <article key={item.skill}><span className="mode">{item.priority}</span><h3>{item.skill}</h3><p>{item.action}</p><small>Milestone: {item.milestone}</small></article>)}</div></section>
+        <section className="panel roadmap" id="roadmap"><p className="step">CareerPath · {selectedRole?.name}</p><div className="roadmap-heading"><h2>What to learn next</h2><span className="mode">{sourceLabel(selectedRole ? analysis.roadmap_modes[selectedRole.id] : "local", "roadmap")}</span></div><div className="roadmap-grid">{(selectedRole ? analysis.roadmaps[selectedRole.id] : analysis.roadmap).map((item) => <article key={item.skill}><span className="mode">{item.priority}</span><h3>{item.skill}</h3><p>{item.action}</p><small>Milestone: {item.milestone}</small></article>)}</div></section>
       </>}
       <footer>CareerBoost · Discover your capabilities. Build your skills. Accelerate your career.</footer>
     </main>
