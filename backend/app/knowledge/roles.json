@@ -1,0 +1,10 @@
+[
+  {"id":"frontend","name":"Frontend Developer","required":{"html":3,"css":3,"javascript":4,"react":4},"optional":{"typescript":2,"next.js":2,"git":1},"critical":["javascript","react"]},
+  {"id":"backend","name":"Backend Developer","required":{"python":4,"sql":3,"rest api":3,"git":2},"optional":{"fastapi":2,"django":2,"postgresql":2,"docker":1},"critical":["python","sql"]},
+  {"id":"fullstack","name":"Full Stack Developer","required":{"javascript":3,"react":3,"python":3,"sql":2,"rest api":2},"optional":{"typescript":2,"node.js":2,"postgresql":1,"git":1},"critical":["javascript","sql"]},
+  {"id":"analyst","name":"Data Analyst","required":{"sql":4,"excel":3,"data visualization":3,"statistics":2},"optional":{"python":2,"pandas":2,"power bi":2,"tableau":2},"critical":["sql"]},
+  {"id":"scientist","name":"Data Scientist","required":{"python":4,"statistics":4,"pandas":3,"machine learning":3},"optional":{"numpy":2,"scikit-learn":2,"sql":2,"data visualization":1},"critical":["python","statistics"]},
+  {"id":"devops","name":"DevOps Engineer","required":{"linux":4,"docker":4,"ci/cd":3,"git":2},"optional":{"aws":3,"kubernetes":2,"bash":2,"python":1},"critical":["linux","docker"]},
+  {"id":"security","name":"Cybersecurity Analyst","required":{"networking":4,"security analysis":4,"linux":3},"optional":{"siem":3,"python":2,"bash":2,"aws":1},"critical":["networking","security analysis"]},
+  {"id":"ml","name":"Machine Learning Engineer","required":{"python":4,"machine learning":4,"scikit-learn":3,"statistics":2},"optional":{"pytorch":3,"tensorflow":3,"docker":2,"sql":1},"critical":["python","machine learning"]}
+]

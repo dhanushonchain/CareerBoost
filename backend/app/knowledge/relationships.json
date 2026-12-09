@@ -1,0 +1,11 @@
+[
+  {"from": "django", "to": "python", "confidence": 0.75, "reason": "Django is a Python framework"},
+  {"from": "fastapi", "to": "python", "confidence": 0.75, "reason": "FastAPI is a Python framework"},
+  {"from": "react", "to": "javascript", "confidence": 0.65, "reason": "React work commonly involves JavaScript"},
+  {"from": "next.js", "to": "react", "confidence": 0.7, "reason": "Next.js builds on React"},
+  {"from": "postgresql", "to": "sql", "confidence": 0.7, "reason": "PostgreSQL work commonly involves SQL"},
+  {"from": "mysql", "to": "sql", "confidence": 0.7, "reason": "MySQL work commonly involves SQL"},
+  {"from": "pandas", "to": "python", "confidence": 0.65, "reason": "Pandas is a Python library"},
+  {"from": "scikit-learn", "to": "python", "confidence": 0.65, "reason": "scikit-learn is a Python library"},
+  {"from": "spring boot", "to": "java", "confidence": 0.7, "reason": "Spring Boot commonly uses Java"}
+]
