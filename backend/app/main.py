@@ -10,6 +10,10 @@ from app.core.config import get_settings
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    allowed_origins = [
+        *settings.cors_origins,
+        "https://careerboost-career.vercel.app",
+    ]
     application = FastAPI(title="CareerBoost API", version="0.1.0")
 
     @application.middleware("http")
@@ -23,7 +27,7 @@ def create_app() -> FastAPI:
 
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=allowed_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Content-Type"],
