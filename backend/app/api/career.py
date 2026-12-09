@@ -1,15 +1,21 @@
 from threading import Lock
-from time import monotonic
+from time import time
 from uuid import uuid4
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import get_settings
 from app.engines.assessment.evaluate import evaluate_answer
 from app.engines.interview.session import adapt_next_question, make_questions, public_questions
 from app.engines.matching.match import match_roles, roadmap_for
 from app.engines.resume.extract import MAX_PDF_BYTES, MAX_TEXT_CHARS, extract_profile, pdf_to_text
 from app.engines.roadmap.generate import build_roadmap
+from app.repositories.candidate_sessions import (
+    delete_candidate_session,
+    load_candidate_session,
+    save_candidate_session,
+)
 from app.schemas.career import (
     AnalysisResponse,
     AnswerFeedback,
@@ -27,11 +33,20 @@ SESSION_TTL_SECONDS = 3600
 
 
 def _get_session(session_id: str) -> dict | None:
+    if get_settings().persist_sessions:
+        return load_candidate_session(session_id)
     session = _sessions.get(session_id)
-    if session and monotonic() - session["created_at"] > SESSION_TTL_SECONDS:
+    if session and time() - session["created_at"] > SESSION_TTL_SECONDS:
         _sessions.pop(session_id, None)
         return None
     return session
+
+
+def _save_session(session_id: str, session: dict) -> None:
+    if get_settings().persist_sessions:
+        save_candidate_session(session_id, session)
+    else:
+        _sessions[session_id] = session
 
 
 def _analysis(session_id: str, profile: CandidateProfile) -> AnalysisResponse:
@@ -80,13 +95,16 @@ async def analyze(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     session_id = str(uuid4())
     with _lock:
-        if len(_sessions) >= MAX_SESSIONS:
+        if not get_settings().persist_sessions and len(_sessions) >= MAX_SESSIONS:
             _sessions.pop(next(iter(_sessions)))
-        _sessions[session_id] = {
-            "profile": profile,
-            "interviews": {},
-            "created_at": monotonic(),
-        }
+        _save_session(
+            session_id,
+            {
+                "profile": profile,
+                "interviews": {},
+                "created_at": time(),
+            },
+        )
     return await run_in_threadpool(_analysis, session_id, profile)
 
 
@@ -112,6 +130,7 @@ def create_interview(session_id: str, role_id: str) -> InterviewResponse:
             "answered": set(),
             "generation_mode": generation_mode,
         }
+        _save_session(session_id, session)
     return InterviewResponse(
         interview_id=interview_id,
         role_id=role_id,
@@ -123,7 +142,11 @@ def create_interview(session_id: str, role_id: str) -> InterviewResponse:
 @router.delete("/sessions/{session_id}", status_code=204)
 def delete_session(session_id: str) -> None:
     with _lock:
-        if _sessions.pop(session_id, None) is None:
+        if get_settings().persist_sessions:
+            found = delete_candidate_session(session_id)
+        else:
+            found = _sessions.pop(session_id, None) is not None
+        if not found:
             raise HTTPException(status_code=404, detail="Analysis session not found")
 
 
@@ -145,7 +168,11 @@ async def submit_answer(
             raise HTTPException(status_code=409, detail="Question already answered")
     evaluation = await run_in_threadpool(evaluate_answer, question, payload.answer)
     with _lock:
-        if _get_session(session_id) is not session:
+        if get_settings().persist_sessions:
+            exists = _get_session(session_id) is not None
+        else:
+            exists = _get_session(session_id) is session
+        if not exists:
             raise HTTPException(status_code=404, detail="Analysis session not found")
         if payload.question_id in interview["answered"]:
             raise HTTPException(status_code=409, detail="Question already answered")
@@ -174,6 +201,7 @@ async def submit_answer(
         roles = match_roles(profile)
         selected_id = interview["role_id"]
         profile_snapshot = profile.model_copy(deep=True)
+        _save_session(session_id, session)
     role = next(item for item in roles if item.id == selected_id)
     roadmaps = {item.id: roadmap_for(item) for item in roles}
     selected_roadmap, selected_mode = await run_in_threadpool(build_roadmap, role)

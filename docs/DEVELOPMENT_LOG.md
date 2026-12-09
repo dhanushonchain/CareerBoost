@@ -30,3 +30,9 @@ Update this log and the roadmap during each subsequent phase.
 - Deployed separate FastAPI and Next.js Vercel projects, connected them to the repository, configured per-project root directories, and stored the Gemini key as a server-side secret.
 - Verified public frontend and API health responses, explicit CORS, and live Gemini browser flows for both text and PDF resumes through interview feedback and data clearing.
 - Readiness reports unavailable because no hosted database is configured. In-memory interview sessions are not durable across serverless instances; deployment remains a demo.
+
+## 2026-12-09 — Render and Neon backend
+
+- Created a free Render FastAPI service in Singapore linked to the repository and configured Gemini, explicit frontend CORS, and a pooled Neon Postgres connection as service environment variables.
+- Added a small one-hour candidate session repository and Alembic migration so hosted interview progress survives backend restarts. Native and Docker development retain the in-memory session path.
+- Applied the migration to Neon and verified session save, load, and delete. Render health and Neon readiness returned HTTP 200.
