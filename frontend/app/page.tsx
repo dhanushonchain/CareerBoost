@@ -22,6 +22,12 @@ AWS Cloud Practitioner
 Skills
 React, TypeScript, Python, FastAPI, PostgreSQL, SQL, Git, pandas, AWS`;
 
+function sourceLabel(mode: string, task: string) {
+  if (mode === "gemini") return `Gemini ${task}`;
+  if (mode === "openai_compatible") return `OpenAI-compatible ${task}`;
+  return `Local fallback ${task}`;
+}
+
 function SectionList({ title, items }: { title: string; items: { text: string }[] }) {
   return (
     <div className="profile-group">
@@ -76,7 +82,7 @@ export default function Home() {
     try {
       const result = await submitAnswer(analysis.session_id, interview.interview_id, question.id, answer);
       setFeedback(result);
-      setAnalysis({ ...analysis, profile: result.profile, roles: result.roles, roadmap: result.roadmap, roadmaps: result.roadmaps });
+      setAnalysis({ ...analysis, profile: result.profile, roles: result.roles, roadmap: result.roadmap, roadmaps: result.roadmaps, roadmap_modes: result.roadmap_modes });
       if (result.next_question) {
         setInterview({
           ...interview,
@@ -140,7 +146,7 @@ export default function Home() {
 
       {error && <div className="error" role="alert">{error}</div>}
       {analysis && <>
-        <section className="results-intro"><div><p className="step">Your results</p><h2>A profile built from evidence</h2></div><div className="results-actions"><span className="mode">{analysis.profile.extraction_mode === "llm" ? "AI structured extraction" : "Local evidence extraction"}</span><button className="text-button" onClick={clearSession}>Clear my data</button></div></section>
+        <section className="results-intro"><div><p className="step">Your results</p><h2>A profile built from evidence</h2></div><div className="results-actions"><span className="mode">{sourceLabel(analysis.profile.extraction_mode, "extraction")}</span><button className="text-button" onClick={clearSession}>Clear my data</button></div></section>
         <div className="results-grid">
           <section className="panel"><h2>Resume profile</h2><SectionList title="Education" items={analysis.profile.education} /><SectionList title="Projects" items={analysis.profile.projects} /><SectionList title="Experience" items={analysis.profile.experience} /><SectionList title="Certifications" items={analysis.profile.certifications} /></section>
           <section className="panel"><h2>Capability graph</h2><p className="muted">Select a skill to inspect its supporting evidence. Dashed links indicate inferred capabilities.</p><SkillGraph capabilities={analysis.profile.capabilities} /></section>
@@ -156,9 +162,9 @@ export default function Home() {
           </div>}
         </section>
 
-        {interview && <section className="panel interview"><p className="step">InterviewIQ · {selectedRole?.name} · {interview.generation_mode === "llm" ? "AI generated" : "Local question bank"}</p><h2>Question {Math.min(questionIndex + 1, 5)} of 5</h2>{question ? <><div className="question"><span className="chip inferred">{question.skill}</span><span className="muted">{question.difficulty}</span><h3>{question.question}</h3></div>{!feedback ? <form onSubmit={handleAnswer}><label htmlFor="answer">Your answer</label><textarea id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} minLength={3} required placeholder="Explain your reasoning and give a concrete example…" /><button className="primary-button" disabled={busy || answer.trim().length < 3}>{busy ? "Evaluating…" : "Submit answer"} <ArrowRight size={17} /></button></form> : <div className="feedback"><p className="step">SkillAssess feedback · {feedback.evaluation_mode}</p><div className="feedback-scores"><strong>{feedback.score}% assessment</strong><span>Technical {feedback.technical_correctness}%</span><span>Conceptual {feedback.conceptual_understanding}%</span></div><p>{feedback.feedback}</p><ul>{feedback.improvements.map((item, i) => <li key={i}>{item}</li>)}</ul><p className="muted">Capability evidence and role scores have been updated. One answer cannot verify practical competence.</p>{questionIndex < 4 && <button className="primary-button" onClick={nextQuestion}>Next question <ArrowRight size={17} /></button>}</div>}</> : <p>Interview complete. Review your updated role scores and roadmap below.</p>}</section>}
+        {interview && <section className="panel interview"><p className="step">InterviewIQ · {selectedRole?.name} · {sourceLabel(interview.generation_mode, "questions")}</p><h2>Question {Math.min(questionIndex + 1, 5)} of 5</h2>{question ? <><div className="question"><span className="chip inferred">{question.skill}</span><span className="muted">{question.difficulty}</span><h3>{question.question}</h3></div>{!feedback ? <form onSubmit={handleAnswer}><label htmlFor="answer">Your answer</label><textarea id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} minLength={3} required placeholder="Explain your reasoning and give a concrete example…" /><button className="primary-button" disabled={busy || answer.trim().length < 3}>{busy ? "Evaluating…" : "Submit answer"} <ArrowRight size={17} /></button></form> : <div className="feedback"><p className="step">SkillAssess feedback · {sourceLabel(feedback.evaluation_mode, "evaluation")}</p><div className="feedback-scores"><strong>{feedback.score}% assessment</strong><span>Technical {feedback.technical_correctness}%</span><span>Conceptual {feedback.conceptual_understanding}%</span></div><p>{feedback.feedback}</p><ul>{feedback.improvements.map((item, i) => <li key={i}>{item}</li>)}</ul><p className="muted">Capability evidence and role scores have been updated. One answer cannot verify practical competence.</p>{questionIndex < 4 && <button className="primary-button" onClick={nextQuestion}>Next question <ArrowRight size={17} /></button>}</div>}</> : <p>Interview complete. Review your updated role scores and roadmap below.</p>}</section>}
 
-        <section className="panel roadmap"><p className="step">CareerPath · {selectedRole?.name}</p><h2>What to learn next</h2><div className="roadmap-grid">{(selectedRole ? analysis.roadmaps[selectedRole.id] : analysis.roadmap).map((item) => <article key={item.skill}><span className="mode">{item.priority}</span><h3>{item.skill}</h3><p>{item.action}</p><small>Milestone: {item.milestone}</small></article>)}</div></section>
+        <section className="panel roadmap"><p className="step">CareerPath · {selectedRole?.name}</p><div className="roadmap-heading"><h2>What to learn next</h2><span className="mode">{sourceLabel(selectedRole ? analysis.roadmap_modes[selectedRole.id] : "local", "roadmap")}</span></div><div className="roadmap-grid">{(selectedRole ? analysis.roadmaps[selectedRole.id] : analysis.roadmap).map((item) => <article key={item.skill}><span className="mode">{item.priority}</span><h3>{item.skill}</h3><p>{item.action}</p><small>Milestone: {item.milestone}</small></article>)}</div></section>
       </>}
       <footer>CareerBoost · Discover your capabilities. Build your skills. Accelerate your career.</footer>
     </main>

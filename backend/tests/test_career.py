@@ -1,8 +1,13 @@
 import pymupdf
+import pytest
 from fastapi.testclient import TestClient
 
-from app.engines.interview.session import adapt_next_question
-from app.engines.resume.extract import _supported_profile, extract_profile
+from app.core.config import get_settings
+from app.engines.assessment.evaluate import evaluate_answer
+from app.engines.interview.session import adapt_next_question, make_questions
+from app.engines.matching.match import match_roles
+from app.engines.resume.extract import _supported_profile, extract_profile, pdf_to_text
+from app.engines.roadmap.generate import build_roadmap
 from app.main import app
 
 RESUME = """Education
@@ -141,6 +146,22 @@ def test_request_size_limit() -> None:
     assert response.status_code == 413
 
 
+def test_pdf_size_page_and_empty_restrictions() -> None:
+    with pytest.raises(ValueError, match="5 MB"):
+        pdf_to_text(b"%PDF-" + b"x" * (5 * 1024 * 1024))
+    document = pymupdf.open()
+    for _ in range(21):
+        document.new_page()
+    with pytest.raises(ValueError, match="20 page"):
+        pdf_to_text(document.tobytes())
+    document.close()
+    empty_document = pymupdf.open()
+    empty_document.new_page()
+    with pytest.raises(ValueError, match="no extractable text"):
+        pdf_to_text(empty_document.tobytes())
+    empty_document.close()
+
+
 def test_next_local_question_adapts_to_weak_answer() -> None:
     questions = [
         {"id": "first", "skill": "python", "question": "First question", "difficulty": "beginner"},
@@ -161,3 +182,65 @@ def test_next_local_question_adapts_to_weak_answer() -> None:
     assert next_question.difficulty == "beginner"
     assert "What is sql" in next_question.question
     assert interview["questions"]["second"]["rubric"]["concepts"] == ["sql", "example"]
+
+
+def test_unavailable_gemini_is_explicitly_local(monkeypatch) -> None:
+    from app.engines.assessment import evaluate as assessment_module
+    from app.engines.interview import session as interview_module
+    from app.engines.resume import extract as resume_module
+    from app.engines.roadmap import generate as roadmap_module
+
+    monkeypatch.setenv("GEMINI_API_KEY", "invalid-test-key")
+    get_settings.cache_clear()
+    for module in (assessment_module, interview_module, resume_module, roadmap_module):
+        monkeypatch.setattr(module, "generate_structured", lambda *args, **kwargs: None)
+    profile = extract_profile(RESUME)
+    assert profile.extraction_mode == "local"
+    role = match_roles(profile)[0]
+    score_before = role.score
+    questions, question_mode = make_questions(role, profile)
+    assert question_mode == "local"
+    assert evaluate_answer(questions[0], "I would test a simple example.")["evaluation_mode"] == (
+        "local rubric"
+    )
+    roadmap, roadmap_mode = build_roadmap(role)
+    assert roadmap and roadmap_mode == "local"
+    assert match_roles(profile)[0].score == score_before
+
+
+def test_clearing_session_removes_candidate_data() -> None:
+    with TestClient(app) as client:
+        analysis = client.post("/api/v1/analyze", data={"resume_text": RESUME}).json()
+        session_id = analysis["session_id"]
+        deleted = client.delete(f"/api/v1/sessions/{session_id}")
+        retry = client.post(
+            f"/api/v1/sessions/{session_id}/interviews/{analysis['roles'][0]['id']}"
+        )
+    assert deleted.status_code == 204
+    assert retry.status_code == 404
+
+
+def test_gemini_roadmap_cannot_change_skills_or_priorities(monkeypatch) -> None:
+    from app.engines.roadmap import generate as roadmap_module
+
+    role = match_roles(extract_profile(RESUME))[0]
+    baseline, _ = build_roadmap(role)
+    suggested = roadmap_module.SuggestedRoadmap(
+        items=[
+            roadmap_module.SuggestedAction(
+                skill=item.skill,
+                action=f"Build a small {item.skill} project and explain its design.",
+                milestone=f"Demonstrate and test the {item.skill} project.",
+            )
+            for item in baseline
+        ]
+    )
+    monkeypatch.setattr(roadmap_module, "generate_structured", lambda *args, **kwargs: suggested)
+    enhanced, mode = build_roadmap(role)
+    assert mode == "gemini"
+    assert [(item.skill, item.priority) for item in enhanced] == [
+        (item.skill, item.priority) for item in baseline
+    ]
+    suggested.items[0].action = "Take a course at https://example.com for this skill."
+    fallback, mode = build_roadmap(role)
+    assert mode == "local" and fallback == baseline

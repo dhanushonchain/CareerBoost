@@ -1,6 +1,6 @@
 # Architecture
 
-CareerBoost is a modular monolith. The browser talks to a versioned FastAPI API. Domain engines stay independently testable. The hackathon MVP keeps temporary sessions in memory and uses local JSON knowledge; optional LLM calls use an OpenAI-compatible API. PostgreSQL is retained for a later persistence phase.
+CareerBoost is a modular monolith. The browser talks to a versioned FastAPI API. Domain engines stay independently testable. The hackathon MVP keeps temporary sessions in memory and uses local JSON knowledge; optional structured AI calls use the official Gemini SDK, with the earlier OpenAI-compatible adapter available when Gemini is unset. PostgreSQL is retained for a later persistence phase.
 
 ```mermaid
 flowchart LR

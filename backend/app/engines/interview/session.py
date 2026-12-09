@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.knowledge.load import load_knowledge
+from app.providers.gemini import generate_structured
 from app.schemas.career import CandidateProfile, QuestionPublic, RoleMatch
 
 QUESTION_TEMPLATES = [
@@ -33,10 +34,8 @@ class GeneratedQuestions(BaseModel):
     questions: list[GeneratedQuestion] = Field(min_length=5, max_length=5)
 
 
-def _llm_questions(role: RoleMatch, targets: list[str]) -> list[dict] | None:
+def _llm_questions(role: RoleMatch, targets: list[str]) -> tuple[list[dict] | None, str | None]:
     settings = get_settings()
-    if not settings.llm_api_key:
-        return None
     system = (
         "Generate exactly five distinct career interview questions. Return JSON with a questions "
         "array; each item has skill, question, difficulty and rubric with concepts "
@@ -45,6 +44,17 @@ def _llm_questions(role: RoleMatch, targets: list[str]) -> list[dict] | None:
         "what a good answer "
         "should demonstrate. Do not invent candidate experience."
     )
+    user_content = json.dumps({"role": role.name, "target_skills": targets[:5]})
+    if settings.gemini_api_key:
+        generated = generate_structured(GeneratedQuestions, system, user_content, temperature=0.3)
+        if generated is None or any(item.skill not in targets for item in generated.questions):
+            return None, None
+        return (
+            [{"id": str(uuid4()), **item.model_dump()} for item in generated.questions],
+            "gemini",
+        )
+    if not settings.llm_api_key:
+        return None, None
     try:
         with httpx.Client(timeout=15) as client:
             response = client.post(
@@ -58,9 +68,7 @@ def _llm_questions(role: RoleMatch, targets: list[str]) -> list[dict] | None:
                         {"role": "system", "content": system},
                         {
                             "role": "user",
-                            "content": json.dumps(
-                                {"role": role.name, "target_skills": targets[:5]}
-                            ),
+                            "content": user_content,
                         },
                     ],
                 },
@@ -69,10 +77,13 @@ def _llm_questions(role: RoleMatch, targets: list[str]) -> list[dict] | None:
             payload = json.loads(response.json()["choices"][0]["message"]["content"])
             generated = GeneratedQuestions.model_validate(payload)
             if any(item.skill not in targets for item in generated.questions):
-                return None
-            return [{"id": str(uuid4()), **item.model_dump()} for item in generated.questions]
+                return None, None
+            return (
+                [{"id": str(uuid4()), **item.model_dump()} for item in generated.questions],
+                "openai_compatible",
+            )
     except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError):
-        return None
+        return None, None
 
 
 def make_questions(role: RoleMatch, profile: CandidateProfile) -> tuple[list[dict], str]:
@@ -102,9 +113,9 @@ def make_questions(role: RoleMatch, profile: CandidateProfile) -> tuple[list[dic
             for skill in list(role_data["required"]) + list(role_data["optional"])
             if skill not in targets
         ]
-    generated = _llm_questions(role, targets)
+    generated, provider = _llm_questions(role, targets)
     if generated is not None:
-        return generated, "llm"
+        return generated, provider or "local"
     questions = []
     for index, skill in enumerate(targets[:5]):
         questions.append(

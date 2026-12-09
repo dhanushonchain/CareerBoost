@@ -7,3 +7,5 @@ Resume text and interview answers will be untrusted. Later phases must validate 
 Before persistent candidate accounts or resumes are enabled, implement candidate level authorisation, retention and deletion, privacy aware logging, and end to end tests for access boundaries. Matching must exclude irrelevant personal characteristics. Never store real candidate resumes in this repository.
 
 The hackathon MVP keeps candidate data only in process memory. Session IDs are random UUIDs and the UI can delete a session. Do not expose this demo service publicly without authentication, rate limiting and stronger request controls. If an LLM key is configured, resume text and answers are sent to that provider; configure only a trusted provider.
+
+Gemini credentials are read from the server environment, and local `backend/.env` is ignored by Git and excluded from Docker build contexts. AI output passes Pydantic validation and source-evidence checks. Gemini failures are labelled as local fallback in API responses and the UI.

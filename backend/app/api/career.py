@@ -9,6 +9,7 @@ from app.engines.assessment.evaluate import evaluate_answer
 from app.engines.interview.session import adapt_next_question, make_questions, public_questions
 from app.engines.matching.match import match_roles, roadmap_for
 from app.engines.resume.extract import MAX_PDF_BYTES, MAX_TEXT_CHARS, extract_profile, pdf_to_text
+from app.engines.roadmap.generate import build_roadmap
 from app.schemas.career import (
     AnalysisResponse,
     AnswerFeedback,
@@ -35,12 +36,16 @@ def _get_session(session_id: str) -> dict | None:
 
 def _analysis(session_id: str, profile: CandidateProfile) -> AnalysisResponse:
     roles = match_roles(profile)
+    roadmaps = {role.id: roadmap_for(role) for role in roles}
+    best_roadmap, best_mode = build_roadmap(roles[0])
+    roadmaps[roles[0].id] = best_roadmap
     return AnalysisResponse(
         session_id=session_id,
         profile=profile,
         roles=roles,
-        roadmap=roadmap_for(roles[0]),
-        roadmaps={role.id: roadmap_for(role) for role in roles},
+        roadmap=best_roadmap,
+        roadmaps=roadmaps,
+        roadmap_modes={role.id: best_mode if role.id == roles[0].id else "local" for role in roles},
         notice=(
             "Compatibility scores are heuristic career guidance, not hiring probabilities. "
             "Unknown skills mean missing evidence, not lack of ability."
@@ -82,7 +87,7 @@ async def analyze(
             "interviews": {},
             "created_at": monotonic(),
         }
-    return _analysis(session_id, profile)
+    return await run_in_threadpool(_analysis, session_id, profile)
 
 
 @router.post("/sessions/{session_id}/interviews/{role_id}", response_model=InterviewResponse)
@@ -94,7 +99,12 @@ def create_interview(session_id: str, role_id: str) -> InterviewResponse:
         role = next((role for role in match_roles(session["profile"]) if role.id == role_id), None)
         if role is None:
             raise HTTPException(status_code=404, detail="Role not found")
-        questions, generation_mode = make_questions(role, session["profile"])
+        profile_snapshot = session["profile"].model_copy(deep=True)
+    questions, generation_mode = make_questions(role, profile_snapshot)
+    with _lock:
+        session = _get_session(session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail="Analysis session not found")
         interview_id = str(uuid4())
         session["interviews"][interview_id] = {
             "role_id": role_id,
@@ -135,6 +145,8 @@ async def submit_answer(
             raise HTTPException(status_code=409, detail="Question already answered")
     evaluation = await run_in_threadpool(evaluate_answer, question, payload.answer)
     with _lock:
+        if _get_session(session_id) is not session:
+            raise HTTPException(status_code=404, detail="Analysis session not found")
         if payload.question_id in interview["answered"]:
             raise HTTPException(status_code=409, detail="Question already answered")
         interview["answered"].add(payload.question_id)
@@ -160,12 +172,20 @@ async def submit_answer(
         cap.proficiency = min(70, evaluation["score"])
         next_question = adapt_next_question(interview, payload.question_id, evaluation["score"])
         roles = match_roles(profile)
-        role = next(item for item in roles if item.id == interview["role_id"])
-        return AnswerFeedback(
-            **evaluation,
-            profile=profile,
-            roles=roles,
-            roadmap=roadmap_for(role),
-            roadmaps={item.id: roadmap_for(item) for item in roles},
-            next_question=next_question,
-        )
+        selected_id = interview["role_id"]
+        profile_snapshot = profile.model_copy(deep=True)
+    role = next(item for item in roles if item.id == selected_id)
+    roadmaps = {item.id: roadmap_for(item) for item in roles}
+    selected_roadmap, selected_mode = await run_in_threadpool(build_roadmap, role)
+    roadmaps[selected_id] = selected_roadmap
+    return AnswerFeedback(
+        **evaluation,
+        profile=profile_snapshot,
+        roles=roles,
+        roadmap=selected_roadmap,
+        roadmaps=roadmaps,
+        roadmap_modes={
+            item.id: selected_mode if item.id == selected_id else "local" for item in roles
+        },
+        next_question=next_question,
+    )

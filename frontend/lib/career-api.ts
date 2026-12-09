@@ -36,6 +36,7 @@ export type Analysis = {
   roles: RoleMatch[];
   roadmap: RoadmapItem[];
   roadmaps: Record<string, RoadmapItem[]>;
+  roadmap_modes: Record<string, string>;
   notice: string;
 };
 export type Question = { id: string; skill: string; question: string; difficulty: string };
@@ -51,6 +52,7 @@ export type Feedback = {
   roles: RoleMatch[];
   roadmap: RoadmapItem[];
   roadmaps: Record<string, RoadmapItem[]>;
+  roadmap_modes: Record<string, string>;
   next_question: Question | null;
 };
 

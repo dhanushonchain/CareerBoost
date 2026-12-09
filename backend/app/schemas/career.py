@@ -57,6 +57,7 @@ class AnalysisResponse(BaseModel):
     roles: list[RoleMatch]
     roadmap: list[RoadmapItem]
     roadmaps: dict[str, list[RoadmapItem]]
+    roadmap_modes: dict[str, str]
     notice: str
 
 
@@ -90,4 +91,5 @@ class AnswerFeedback(BaseModel):
     roles: list[RoleMatch]
     roadmap: list[RoadmapItem]
     roadmaps: dict[str, list[RoadmapItem]]
+    roadmap_modes: dict[str, str]
     next_question: QuestionPublic | None = None

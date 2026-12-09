@@ -16,3 +16,10 @@ Update this log and the roadmap during each subsequent phase.
 - Added five question interviews, server-held rubrics, optional AI evaluation, local rubric fallback, conservative capability updates, score recalculation and roadmaps.
 - Added interactive SVG SkillGraph and complete frontend flow. Demo sessions are in memory and can be deleted.
 - Validation: backend tests, Ruff, frontend lint/types/build, live API requests, and browser smoke flow including PDF upload. See current command output for exact results.
+
+## 2026-12-09 — Gemini and Docker validation
+
+- Added official `google-genai` SDK integration for evidence-checked resume extraction, interview questions, answer evaluation, and validated roadmap suggestions. Compatibility scoring remains deterministic.
+- Verified the supplied key can list Flash models and selected `gemini-2.5-flash`. Live Gemini calls and a browser end-to-end run exercised all four AI outputs; local fallback remains labelled.
+- Added ARM64-compatible frontend and backend Docker images, optional runtime Gemini env file, and Compose networking. Verified `docker compose up --build -d`, container health, public endpoints, and browser flow.
+- No commit or push was made during this validation task.

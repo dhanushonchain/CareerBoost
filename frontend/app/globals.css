@@ -99,6 +99,7 @@ textarea:disabled { background:#edf2f7; }
 .feedback-scores span { color:var(--muted); font-size:.85rem; }
 .feedback p,.feedback li { line-height:1.55; }
 .roadmap { margin-top:28px; }
+.roadmap-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
 .roadmap-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; }
 .roadmap-grid article { border:1px solid var(--line); border-radius:11px; padding:16px; background:#fbfdff; }
 .roadmap-grid h3 { margin:12px 0 7px; text-transform:capitalize; }
