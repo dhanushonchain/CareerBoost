@@ -36,3 +36,5 @@ Update this log and the roadmap during each subsequent phase.
 - Created a free Render FastAPI service in Singapore linked to the repository and configured Gemini, explicit frontend CORS, and a pooled Neon Postgres connection as service environment variables.
 - Added a small one-hour candidate session repository and Alembic migration so hosted interview progress survives backend restarts. Native and Docker development retain the in-memory session path.
 - Applied the migration to Neon and verified session save, load, and delete. Render health and Neon readiness returned HTTP 200.
+- Deployed commit `df3646a` to Render and pointed the Vercel frontend at it. Public browser smoke passed with live Gemini for text and PDF resumes, interviews, score updates, and clearing data. A direct API check confirmed a Neon session row was created and removed on deletion.
+- Removed the Gemini secret from the superseded Vercel API project and redeployed it without that secret. Vercel CLI required an interactive project-name confirmation to pause that old project, so it remains online as a local-fallback endpoint; the frontend uses Render.
